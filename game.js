@@ -26,7 +26,7 @@ const petName=i=>esc(state.names[i]||pets[i])
 const pic=(name,action,k)=>'characters/animations/smooth/'+name+'-'+action+'-'+k+'.png'
 function soundIcon(off){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path fill="currentColor" d="M3 9H7L12 5V19L7 15H3Z"/><path d="'+(off?'M16 9L22 15M22 9L16 15':'M16 8Q20 12 16 16M19 5Q26 12 19 19')+'"/></svg>'}
 let workObserver
-function leaveWork(){workObserver?.disconnect();workObserver=null;panel.classList.remove('work')}
+function leaveWork(){stopLesson();workObserver?.disconnect();workObserver=null;panel.classList.remove('work')}
 function home(){
  leaveWork()
  clearInterval(timer);panel.close();playing=false;window.speechSynthesis?.cancel()
@@ -61,31 +61,32 @@ function level(i){
  if(i>state.done)return hint('Сначала пройди уровень '+(state.done+1))
  if(!state.name)return profile()
  world=Math.floor(i/10)
+ if(i===0)return firstLevel()
  const a=targets[i],pool=i===25?['МО','МУ','МИ']:i===26?['КОТ','ЛЕС','САД']:/\d/.test(a)?'123456789'.split(''):[...'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ']
  let choices=pool.filter(x=>x!==a).sort(()=>Math.random()-.5).slice(0,state.difficulty-1);choices.splice(Math.floor(Math.random()*state.difficulty),0,a)
  let q=i===27?'Сколько будет 2 + 3?':'Найди '+a
- page((i+1)+' · '+titles[i],(state.buddy<0?icon(world+6):icon(Math.floor(state.buddy/10)+6)+petName(state.buddy))+'<p id="hint">'+q+'</p>'+row(choices.map(x=>btn(x,x===a?'win('+i+')':'again(this)','big')).join('')),'mapPage(world)',state.name+', '+q)
+ page((i+1)+' · '+titles[i],(state.buddy<0?icon(world+6):(state.buddy===0?ponyIcon():icon(Math.floor(state.buddy/10)+6))+petName(state.buddy))+'<p id="hint">'+q+'</p>'+row(choices.map(x=>btn(x,x===a?'win('+i+')':'again(this)','big')).join('')),'mapPage(world)',state.name+', '+q)
 }
 function again(b){b.disabled=true;b.classList.add('lock');speak('Попробуй ещё раз! '+$('#hint').textContent)}
 function win(i){state.done=Math.max(state.done,i+1);save();tone(880,state.fx,.7)
  page('Получилось!', '<div class="big">'+icon(world+6)+'</div><p>'+petName(i)+'</p>'+row(btn('Мои питомцы','collection(world)')+btn(i<29?'Дальше':'В меню',i<29?'level('+(i+1)+')':'home()','green')),'mapPage(world)','Молодец, '+state.name+'! Твой питомец — '+(state.names[i]||pets[i]))}
-function collection(w){world=w;page('Мои питомцы · '+state.done+' / 30',tabs(w,'collection')+'<div class="grid">'+pets.slice(w*10,w*10+10).map((p,j)=>{let i=w*10+j;return btn(icon(w+6)+petName(i)+'<br>'+(i>=state.done?'Уровень '+(i+1):state.buddy===i?'Со мной':'✓'),'pet('+i+')',i>=state.done?'lock':'')}).join('')+'</div><p id="hint"></p>','home()','Мои питомцы')}
+function collection(w){world=w;page('Мои питомцы · '+state.done+' / 30',tabs(w,'collection')+'<div class="grid">'+pets.slice(w*10,w*10+10).map((p,j)=>{let i=w*10+j;return btn((i===0?ponyIcon():icon(w+6))+petName(i)+'<br>'+(i>=state.done?'Уровень '+(i+1):state.buddy===i?'Со мной':'✓'),'pet('+i+')',i>=state.done?'lock':'')}).join('')+'</div><p id="hint"></p>','home()','Мои питомцы')}
 function pet(i){
  if(i>=state.done)return hint('Пройди уровень '+(i+1)+', чтобы открыть питомца')
- page(petName(i),'<div class="big" id="animal">'+icon(world+6)+'</div><p id="hint"></p>'+row(btn('Погладить','treat(0)')+btn('Покормить','treat(1)')+btn('Поиграть','balls()')+btn('Взять с собой','state.buddy='+i+';save();collection(world)','green'))+'<input id="petname" maxlength="18" value="'+petName(i)+'">'+btn('Назвать','renamePet('+i+')'),'collection(world)')}
+ page(petName(i),'<div class="big" id="animal">'+(i===0?ponyIcon():icon(world+6))+'</div><p id="hint"></p>'+row((i===0?btn('Пазл','puzzle(3,2)'):'')+btn('Погладить','treat(0)')+btn('Покормить','treat(1)')+btn('Поиграть','balls()')+btn('Взять с собой','state.buddy='+i+';save();collection(world)','green'))+'<input id="petname" maxlength="18" value="'+petName(i)+'">'+btn('Назвать','renamePet('+i+')'),'collection(world)')}
 function renamePet(i){state.names[i]=$('#petname').value.trim()||pets[i];save();pet(i)}
 function treat(i){$('#animal').animate([{transform:'translateY(0)'},{transform:'translateY(-18px)'},{transform:'translateY(0)'}],400);hint(i?'Спасибо, вкусно!':'Как приятно!')}
 
-const pictures=['characters/girl.png','characters/maltipoo.png','meadow.png']
+const pictures=['characters/girl.png','characters/maltipoo.png','meadow.png','characters/snowflake.png']
 function gallery(i){
  const list=i===2?['Варя','Мальтипу','Замок']:artNames
  page(menus[i],row(list.map((name,k)=>i===2?btn('<img class="photo" src="'+pictures[k]+'"><br>'+name,'puzzle('+k+')'):btn(art(k)+'<br>'+name,'paint('+k+')')).join('')))
 }
 function puzzle(k,n=3){
- page('Пазлы','<div class="workspace"><div class="field"><div class="scene"></div></div><div class="tray"></div></div>','gallery(2)','Перетаскивай кусочки на картинку')
+ page('Пазлы','<div class="workspace"><div class="field"><div class="scene"></div></div><div class="tray"></div></div>',k===3?'pet(0)':'gallery(2)','Перетаскивай кусочки на картинку')
  panel.classList.add('work')
  const scene=$('.scene'),tray=$('.tray'),title=$('header h2')
- title.insertAdjacentHTML('afterend',[3,4,5].map(v=>btn(v*v,'puzzle('+k+','+v+')',v===n?'green':'')).join(''))
+ title.insertAdjacentHTML('afterend',k===3?btn('Уровень 2','level(1)'):[3,4,5].map(v=>btn(v*v,'puzzle('+k+','+v+')',v===n?'green':'')).join(''))
  const order=Array.from({length:n*n},(_,i)=>i)
  for(let j=order.length-1;j>0;j--){let a=Math.floor(Math.random()*(j+1));[order[j],order[a]]=[order[a],order[j]]}
  const bg='url('+pictures[k]+') center / '+(k===2?'cover':'contain')+' no-repeat,'+
@@ -109,7 +110,7 @@ function puzzle(k,n=3){
   slot.classList.add('done');slot.firstChild.style.opacity=1
   selected.remove();select(null);tone(740,state.fx);total++
   title.textContent=total+' / '+n*n
-  if(total===n*n){speak('Молодец! Картинка собрана!');tray.innerHTML='<div style="display:grid;place-content:center;height:100%;gap:1em">Получилось!'+btn('Ещё раз','puzzle('+k+','+n+')','green')+btn('Другой пазл','gallery(2)')+'</div>'}
+  if(total===n*n){speak('Молодец! Картинка собрана!');tray.innerHTML='<div style="display:grid;place-content:center;height:100%;gap:1em">Получилось!'+btn('Ещё раз','puzzle('+k+','+n+')','green')+(k===3?btn('Дальше','level(1)'):btn('Другой пазл','gallery(2)'))+'</div>'}
  }
  function clearDrag(){ghost?.remove();ghost=null;if(drag)drag.b.style.opacity=1;drag=null}
  for(let i=0;i<n*n;i++){
@@ -214,11 +215,125 @@ function gate(){
 }
 function settings(){
  playing=false
- page('Для родителей','<p>Пройдено '+state.done+' из 30 · Питомцев '+state.done+' · '+Math.floor(state.time/60)+' мин</p><p>Для повторения · '+([...new Set(targets.slice(0,state.done))].join(', ')||'пока нет заданий')+'</p><label>Имя ребёнка<input maxlength="24" value="'+esc(state.name)+'" onchange="state.name=this.value.trim();save()"></label>'+
+ page('Для родителей','<p>Пройдено '+state.done+' из 30 · Питомцев '+state.done+' · '+Math.floor(state.time/60)+' мин</p><p>Для повторения · '+([...new Set([...(state.firstComplete?['1','2','3']:[]),...targets.slice(0,state.done)])].join(', ')||'пока нет заданий')+'</p><label>Имя ребёнка<input maxlength="24" value="'+esc(state.name)+'" onchange="state.name=this.value.trim();save()"></label>'+
  ['music','fx','voice'].map((key,i)=>'<label>'+['Музыка','Эффекты','Голос'][i]+'<input type="range" value="'+state[key]+'" oninput="state.'+key+'=+this.value;save()"></label>').join('')+
  ['difficulty','minutes'].map((key,i)=>'<label>'+['Сложность','Время игры'][i]+'<select onchange="state.'+key+'=+this.value;save()">'+(i?[5,10,15,20,30]:[2,3,4]).map(v=>'<option value="'+v+'" '+(state[key]===v?'selected':'')+'>'+(i?v+' мин':['Легко','Обычно','Сложнее'][v-2])+'</option>').join('')+'</select></label>').join('')+row(btn('Сбросить прогресс','resetAsk()')+btn('Готово','home()','green')))
  playing=false
 }
 function resetAsk(){page('Удалить прогресс и питомцев?',row(btn('Отмена','settings()','green')+btn('Удалить','resetProgress()')),'settings()')}
-function resetProgress(){Object.assign(state,{done:0,names:{},buddy:-1,time:0});session=0;save();home()}
+function resetProgress(){Object.assign(state,{done:0,firstComplete:false,names:{},buddy:-1,time:0});session=0;save();home()}
+const snow='characters/snowflake.png'
+const ponyIcon=()=>'<img class="icon" alt="Снежинка" src="'+snow+'" style="background:none;object-fit:contain">'
+const numberNames=['','один','два','три']
+const appleNames=['','Одно яблоко','Два яблока','Три яблока']
+let lessonWait,lessonTick
+function stopLesson(){
+ clearTimeout(lessonWait);clearInterval(lessonTick)
+ panel.classList.remove('orchard')
+}
+function mixNumbers(){
+ const a=[1,2,3]
+ for(let j=2;j>0;j--){let p=Math.floor(Math.random()*(j+1));[a[j],a[p]]=[a[p],a[j]]}
+ return a
+}
+function appleRow(n){
+ return Array.from({length:n},(_,i)=>'<i class="apple" style="animation-delay:'+i*.24+'s"></i>').join('')
+}
+function firstLevel(){
+ const intro=state.name+', привет! Нажимай на цифры. Давай посчитаем яблоки вместе!'
+ page('1 · Знакомство с цифрами',
+ '<div class="garden"><div class="friends"><img alt="Варя" src="characters/girl.png"><button aria-label="Подсказка"><img alt="Мальтипу" src="characters/maltipoo.png"></button></div>'+
+ '<section class="lesson"><div class="progressDots"></div><h3></h3><div class="apples"></div><div class="digits"></div><div class="next"></div></section></div>',
+ 'mapPage(0)',intro)
+ panel.classList.add('orchard')
+ const ask=$('.lesson h3'),fruit=$('.apples'),digits=$('.digits'),next=$('.next'),dots=$('.progressDots'),dog=$('.friends button')
+ const seen=new Set(),plan=[]
+ for(let cycle=0;cycle<3;cycle++){
+  const trio=mixNumbers()
+  if(trio[0]===plan.at(-1))trio.reverse()
+  plan.push(...trio)
+ }
+ let index=0,errors=0,mode='learn',locked=false
+ function progress(done,max){
+  dots.innerHTML=Array.from({length:max},(_,i)=>'<i class="'+(i<done?'lit':'')+'"></i>').join('')
+ }
+ function showNumbers(values){
+  digits.innerHTML=values.map(n=>'<button class="digit d'+n+'" data-number="'+n+'">'+n+'</button>').join('')
+ }
+ function showApples(n){fruit.innerHTML=appleRow(n);fruit.setAttribute('aria-label',appleNames[n])}
+ function demo(n,b){
+  seen.add(n);b.classList.add('seen');progress(seen.size,3)
+  ask.textContent=appleNames[n];showApples(n)
+  let t=numberNames[n]+'. '+appleNames[n]+'.'
+  if(seen.size===3){
+   next.innerHTML=btn('Играть','', 'green')
+   next.firstChild.onclick=round
+   t+=' Нажми «Играть».'
+  }else t+=' Выбери ещё одну цифру.'
+  speak(t)
+ }
+ function round(){
+  locked=false;errors=0;next.innerHTML='';mode='find'
+  const n=plan[index],count=index>=3&&index<6
+  progress(index,plan.length)
+  ask.textContent=count?'Сколько яблок?':'Найди цифру '+n
+  if(count)showApples(n)
+  else{fruit.innerHTML='<b>'+n+'</b>';fruit.removeAttribute('aria-label')}
+  let values=mixNumbers()
+  if(state.difficulty===2)values.splice(values.findIndex(v=>v!==n),1)
+  showNumbers(values)
+  speak(count?'Посчитай яблоки и выбери цифру.':'Найди цифру '+numberNames[n]+'.')
+ }
+ function help(){
+  if(locked)return
+  dog.animate([{translate:'0 0'},{translate:'0 -10px'},{translate:'0 0'}],440)
+  if(mode==='learn'){speak('Нажми на любую цифру.');return}
+  const n=plan[index]
+  showApples(n)
+  digits.querySelector('.d'+n).classList.add('glow')
+  speak(appleNames[n]+'. Нажми на цифру '+numberNames[n]+'.')
+ }
+ dog.onclick=help
+ digits.onclick=e=>{
+  const b=e.target.closest('.digit')
+  if(!b||locked)return
+  const n=Number(b.dataset.number)
+  if(mode==='learn')return demo(n,b)
+  if(n!==plan[index]){
+   if(++errors>=2){b.disabled=true;help()}
+   else speak('Попробуй ещё раз. '+(index>=3&&index<6?'Сколько яблок?':'Найди цифру '+numberNames[plan[index]]+'.'))
+   return
+  }
+  locked=true;index++;progress(index,plan.length);showApples(n)
+  ask.textContent=appleNames[n]+'!'
+  b.classList.add('seen');tone(880,state.fx,.5)
+  speak(['Верно! ','Отлично! ','Умница! '][index%3]+appleNames[n]+'.')
+  if(index===plan.length){
+   state.done=Math.max(state.done,1);state.firstComplete=true;save()
+   next.innerHTML=btn('Получить приз','snowReward()','green')
+   lessonWait=setTimeout(snowReward,2800)
+  }else{
+   next.innerHTML=btn('Дальше','', 'green')
+   next.firstChild.onclick=()=>{clearTimeout(lessonWait);round()}
+   lessonWait=setTimeout(round,3200)
+  }
+ }
+ progress(0,3);ask.textContent='Нажми на цифры';showApples(3);showNumbers([1,2,3])
+}
+function snowReward(){
+ const name=state.names[0]||pets[0]
+ page('Получилось!', '<div class="prize"><h3>Твоя лошадка — '+petName(0)+'!</h3><div class="party"><img alt="Варя" src="'+pic('girl','joy',0)+'"><img alt="Мальтипу" src="'+pic('maltipoo','joy',0)+'"><img class="snow" alt="Снежинка" src="'+snow+'"></div>'+
+ row(btn('Собрать пазл','puzzle(3,2)','green')+btn('Уровень 2','level(1)')+btn('Мои питомцы','collection(0)'))+'</div>',
+ 'mapPage(0)',state.name+', у тебя получилось! Твоя награда — белая лошадка '+name+'. Хочешь собрать пазл или пойти дальше?')
+ panel.classList.add('orchard')
+ const images=panel.querySelectorAll('.party img')
+ let k=0
+ lessonTick=setInterval(()=>{
+  k++;images[0].src=pic('girl','joy',k%8);images[1].src=pic('maltipoo','joy',k%8)
+  if(k===20)clearInterval(lessonTick)
+ },170)
+ for(let i=0;i<20;i++)$('.party').insertAdjacentHTML('beforeend','<i style="left:'+Math.random()*98+'%;animation-delay:'+Math.random()*1.7+'s"></i>')
+ tone(784,state.fx,.9)
+}
+
 home()

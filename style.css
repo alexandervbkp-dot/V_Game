@@ -82,3 +82,45 @@ button .art{width:min(21vw,190px);height:auto;display:block}
 .work header{height:48px}
 .workspace{height:calc(100% - 60px)}
 }
+
+dialog.orchard{width:98vw;max-width:98vw;height:96dvh;max-height:96dvh;background:url(meadow.png) center/cover;padding:1.6vmin;font-size:clamp(15px,3vmin,30px)}
+.orchard header{background:#fffcf0f5;border-radius:2em;padding:.35em .55em;margin:0 auto;width:fit-content;max-width:100%;gap:.65em}
+.orchard h2{font-size:clamp(15px,3.8vmin,34px)}
+.garden{height:calc(100% - 4.7em);display:grid;grid-template-columns:39% 61%;align-items:center}
+.friends{position:relative;height:100%;animation:arrive .7s ease-out}
+.friends>img{position:absolute;height:84%;width:81%;object-fit:contain;object-position:bottom;bottom:2%;left:-3%}
+.friends button{position:absolute;bottom:0;right:0;width:41%;background:none;box-shadow:none;padding:0;border:none}
+.friends button img{width:100%;display:block}
+.lesson{background:#fffaf0f5;border:5px solid white;box-shadow:0 7px #e6af61,0 12px 25px #47340333;border-radius:5vmin;width:94%;margin:auto;padding:2vmin;animation:arrive .5s ease-out}
+.orchard h3{margin:1vh 0;font-size:clamp(19px,4.7vmin,44px)}
+.progressDots,.digits,.apples{display:flex;align-items:center;justify-content:center;gap:1vmin}
+.progressDots i{width:2.9vmin;aspect-ratio:1;border-radius:100%;background:#dfd7f0}
+.progressDots i.lit{background:#ffbd19;box-shadow:inset 0 -3px #ef8f11}
+.apples{height:18vmin;font-size:12vmin;color:#8046ce}
+.apple{position:relative;width:13vmin;height:12vmin;border-radius:48% 48% 52% 50% / 43% 43% 65% 65%;background:radial-gradient(ellipse at 29% 26%,#fff8cd 0%,#ffbca1 6%,#ff5e43 20%,#ef2433 52%,#ab0928 82%);box-shadow:inset 1px -5px 8px #97041266,0 5px 4px #7f271522;animation:pop .4s backwards;margin:2.5vmin 1vmin 0}
+.apple:before,.apple:after{content:'';position:absolute;bottom:93%;left:47%;width:9%;height:34%;background:#764321;transform:rotate(12deg);border-radius:1em}
+.apple:after{left:52%;height:32%;width:45%;background:linear-gradient(20deg,#398619,#a7e925);border-radius:100% 0;transform:rotate(8deg)}
+.digits{gap:2vmin;margin:2vmin auto}
+.digit{position:relative;font:900 min(11vmin,100px)/1 Arial;width:1.5em;height:1.55em;border-radius:.34em;color:white;text-shadow:0 4px #41205444;padding:0;box-shadow:inset 0 -6px #0001,0 5px #46237845}
+.d1{background:linear-gradient(#56cfff,#167adf)}.d2{background:linear-gradient(#ff92ad,#ef397b)}.d3{background:linear-gradient(#b78aff,#8543df)}
+.digit.seen:after{content:'✓';position:absolute;right:-.14em;top:-.18em;font-size:.35em;border-radius:50%;background:#65bd22;border:2px solid white;padding:.12em}
+.digit:disabled{opacity:.42}.glow{outline:6px solid #ffc32e;animation:pop .7s alternate infinite}
+.next{height:max(49px,8vmin)}
+.prize h3{display:inline-block;background:#fff9e9;border-radius:2em;padding:.24em .85em}
+.party{height:48dvh;display:flex;align-items:flex-end;justify-content:center;position:relative;pointer-events:none}
+.party img{max-width:28%;height:85%;object-fit:contain;object-position:bottom}
+.party img:nth-child(2){height:39%;max-width:21%}
+.party .snow{height:100%;max-width:45%;animation:pop .8s both}
+.party i{position:absolute;top:0;width:4vmin;height:4vmin;background:#ffd326;clip-path:polygon(50% 0,62% 35%,100% 38%,71% 62%,80% 98%,50% 79%,20% 98%,29% 62%,0 38%,38% 35%);animation:fall 2.4s both 2}
+@keyframes arrive{from{opacity:0;translate:-7vw 0}}
+@keyframes pop{from{scale:.72;opacity:.5}75%{scale:1.07}}
+@keyframes fall{from{transform:translateY(-3vh) rotate(0);opacity:0}20%{opacity:1}to{transform:translateY(45vh) rotate(280deg);opacity:0}}
+@media(orientation:portrait){
+.garden{grid-template-columns:1fr;grid-template-rows:1fr auto;gap:1.5vh}
+.friends{width:70%;margin:auto}.friends button{max-height:100%;width:min(35%,20vh)}.friends>img{height:100%}
+.lesson{padding:3vmin}.digit{font-size:15vmin}.apples{height:23vmin}
+.orchard header{gap:.3em}.prize .row{font-size:16px}
+}
+@media(max-height:490px) and (orientation:landscape){
+.orchard header{padding:.1em .3em}.garden{height:calc(100% - 55px)}.lesson{padding:1vmin}.apples{height:15vmin}.next{height:45px}.party{height:42dvh}
+}
