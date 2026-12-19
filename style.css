@@ -72,7 +72,7 @@ dialog.work{width:98vw;max-width:98vw;height:97dvh;max-height:97dvh;padding:.55e
 .tools .color{aspect-ratio:1;border-radius:50%;min-height:0;box-shadow:0 2px 4px #49326c66}
 .tools .wide{grid-column:1/-1}
 .tools [aria-pressed=true]{outline:3px solid #56358b;outline-offset:1px}
-.art{width:min(21vw,190px);height:auto;display:block}
+button .art{width:min(21vw,190px);height:auto;display:block}
 @media(orientation:portrait){
 .workspace{grid-template-columns:1fr;grid-template-rows:2fr 1fr}
 .studio{grid-template-rows:1fr auto}
