@@ -25,7 +25,10 @@ const esc=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll
 const petName=i=>esc(state.names[i]||pets[i])
 const pic=(name,action,k)=>'characters/animations/smooth/'+name+'-'+action+'-'+k+'.png'
 function soundIcon(off){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path fill="currentColor" d="M3 9H7L12 5V19L7 15H3Z"/><path d="'+(off?'M16 9L22 15M22 9L16 15':'M16 8Q20 12 16 16M19 5Q26 12 19 19')+'"/></svg>'}
+let workObserver
+function leaveWork(){workObserver?.disconnect();workObserver=null;panel.classList.remove('work')}
 function home(){
+ leaveWork()
  clearInterval(timer);panel.close();playing=false;window.speechSynthesis?.cancel()
  stage.innerHTML='<img class="hero" alt="Варя" src="characters/girl.png" onclick="cheer()"><img class="hero pup" alt="Мальтипу" src="characters/maltipoo.png" onclick="cheer()">'+
  '<nav><h1>Волшебный мир<span>приключений</span></h1>'+btn(state.done?'Продолжить приключение':'Начать приключение','start()','play')+menus.map((m,i)=>btn(icon(i)+m,'openMenu('+i+')','tile')).join('')+'</nav><div class="audio"><button aria-label="Звук" onclick="mute()">'+soundIcon(state.mute)+'</button></div>'
@@ -40,6 +43,7 @@ function cheer(talk=true){
  let id=setInterval(()=>{images.forEach((im,i)=>im.src=k===8?old[i]:pic(i?'maltipoo':'girl','joy',k));if(++k>8){clearInterval(id);cheering=false}},165)
 }
 function page(title,body,back='home()',voice=title){
+ leaveWork()
  playing=true;clearInterval(timer)
  panel.innerHTML='<header>'+btn('‹',back)+'<h2>'+title+'</h2><button aria-label="Повторить" onclick="speak(repeat)">'+soundIcon(false)+'</button>'+btn('×','home()')+'</header>'+body
  if(!panel.open)panel.showModal();panel.scrollTop=0;speak(voice)
@@ -65,7 +69,7 @@ function level(i){
 function again(b){b.disabled=true;b.classList.add('lock');speak('Попробуй ещё раз! '+$('#hint').textContent)}
 function win(i){state.done=Math.max(state.done,i+1);save();tone(880,state.fx,.7)
  page('Получилось!', '<div class="big">'+icon(world+6)+'</div><p>'+petName(i)+'</p>'+row(btn('Мои питомцы','collection(world)')+btn(i<29?'Дальше':'В меню',i<29?'level('+(i+1)+')':'home()','green')),'mapPage(world)','Молодец, '+state.name+'! Твой питомец — '+(state.names[i]||pets[i]))}
-function collection(w){world=w;page('Мои питомцы · '+state.done+' / 30',tabs(w,'collection')+'<div class="grid">'+pets.slice(w*10,w*10+10).map((p,j)=>{let i=w*10+j;return btn(icon(w+6)+petName(i)+'<br>'+(i>=state.done?'Уровень '+(i+1):state.buddy===i?'Со мной':'✓'),'pet('+i+')',i>=state.done?'lock':'')}).join('')+'</div><p id="hint"></p>')}
+function collection(w){world=w;page('Мои питомцы · '+state.done+' / 30',tabs(w,'collection')+'<div class="grid">'+pets.slice(w*10,w*10+10).map((p,j)=>{let i=w*10+j;return btn(icon(w+6)+petName(i)+'<br>'+(i>=state.done?'Уровень '+(i+1):state.buddy===i?'Со мной':'✓'),'pet('+i+')',i>=state.done?'lock':'')}).join('')+'</div><p id="hint"></p>','home()','Мои питомцы')}
 function pet(i){
  if(i>=state.done)return hint('Пройди уровень '+(i+1)+', чтобы открыть питомца')
  page(petName(i),'<div class="big" id="animal">'+icon(world+6)+'</div><p id="hint"></p>'+row(btn('Погладить','treat(0)')+btn('Покормить','treat(1)')+btn('Поиграть','balls()')+btn('Взять с собой','state.buddy='+i+';save();collection(world)','green'))+'<input id="petname" maxlength="18" value="'+petName(i)+'">'+btn('Назвать','renamePet('+i+')'),'collection(world)')}
@@ -73,30 +77,130 @@ function renamePet(i){state.names[i]=$('#petname').value.trim()||pets[i];save();
 function treat(i){$('#animal').animate([{transform:'translateY(0)'},{transform:'translateY(-18px)'},{transform:'translateY(0)'}],400);hint(i?'Спасибо, вкусно!':'Как приятно!')}
 
 const pictures=['characters/girl.png','characters/maltipoo.png','meadow.png']
-function gallery(i){page(menus[i],row(['Варя','Мальтипу','Замок'].map((name,k)=>i===2?btn('<img class="photo" src="'+pictures[k]+'"><br>'+name,'puzzle('+k+')'):btn(icon([4,6,7][k])+'<br>'+['Мяч','Цветок','Бабочка'][k],'paint('+k+')')).join('')))}
-function puzzle(k,n=2){
- let parts=Array.from({length:n*n},(_,i)=>i),first=-1
- do{parts.sort(()=>Math.random()-.5)}while(parts.every((v,i)=>v===i))
- page('Пазлы',row([2,3,4].map(v=>btn(v*v,'puzzle('+k+','+v+')',v===n?'green':'')).join(''))+'<div class="board"></div><p id="hint">Выбери две детали, чтобы поменять их местами</p>','gallery(2)','Собери картинку. Выбери две детали, чтобы поменять их местами.')
- const board=$('.board');board.style.gridTemplateColumns='repeat('+n+',1fr)'
- function draw(){
- board.innerHTML=''
- parts.forEach((v,i)=>{let b=document.createElement('button');b.style.background='url('+pictures[k]+') '+v%n*100/(n-1)+'% '+Math.floor(v/n)*100/(n-1)+'% / '+n*100+'% '+n*100+'% #c4eeff'
- b.onclick=()=>{if(first<0){first=i;b.className='selected';return}
- ;[parts[first],parts[i]]=[parts[i],parts[first]];first=-1;draw()
- if(parts.every((x,j)=>x===j)){hint('Здорово! Картинка собрана!');board.inert=true}}
- board.append(b)})}
- draw()
+function gallery(i){
+ const list=i===2?['Варя','Мальтипу','Замок']:artNames
+ page(menus[i],row(list.map((name,k)=>i===2?btn('<img class="photo" src="'+pictures[k]+'"><br>'+name,'puzzle('+k+')'):btn(art(k)+'<br>'+name,'paint('+k+')')).join('')))
+}
+function puzzle(k,n=3){
+ page('Пазлы','<div class="workspace"><div class="field"><div class="scene"></div></div><div class="tray"></div></div>','gallery(2)','Перетаскивай кусочки на картинку')
+ panel.classList.add('work')
+ const scene=$('.scene'),tray=$('.tray'),title=$('header h2')
+ title.insertAdjacentHTML('afterend',[3,4,5].map(v=>btn(v*v,'puzzle('+k+','+v+')',v===n?'green':'')).join(''))
+ const order=Array.from({length:n*n},(_,i)=>i)
+ for(let j=order.length-1;j>0;j--){let a=Math.floor(Math.random()*(j+1));[order[j],order[a]]=[order[a],order[j]]}
+ const bg='url('+pictures[k]+') center / '+(k===2?'cover':'contain')+' no-repeat,'+
+ (k===2?'#fff':'url(meadow.png) center / cover no-repeat')
+ let selected=null,drag=null,ghost=null,total=0
+ const slots=[],pieces=[]
+ function arrange(){
+  const ratio=tray.clientWidth/tray.clientHeight
+  const cols=Math.max(1,Math.round(Math.sqrt(order.length*ratio/1.25))),rows=Math.ceil(order.length/cols)
+  const w=Math.min(tray.clientWidth/cols,tray.clientHeight/rows*1.25)*.86
+  pieces.forEach((b,j)=>{
+   b.style.width=w+'px';b.style.height=w*.8+'px'
+   b.style.left=((j%cols+.5+b.dx)*tray.clientWidth/cols-w/2)+'px'
+   b.style.top=((Math.floor(j/cols)+.5+b.dy)*tray.clientHeight/rows-w*.4)+'px'
+  })
+ }
+ function select(b){selected?.classList.remove('pick');selected=b;b?.classList.add('pick')}
+ function place(i){
+  if(!selected||selected.num!==i)return
+  const slot=slots[i]
+  slot.classList.add('done');slot.firstChild.style.opacity=1
+  selected.remove();select(null);tone(740,state.fx);total++
+  title.textContent=total+' / '+n*n
+  if(total===n*n){speak('Молодец! Картинка собрана!');tray.innerHTML='<div style="display:grid;place-content:center;height:100%;gap:1em">Получилось!'+btn('Ещё раз','puzzle('+k+','+n+')','green')+btn('Другой пазл','gallery(2)')+'</div>'}
+ }
+ function clearDrag(){ghost?.remove();ghost=null;if(drag)drag.b.style.opacity=1;drag=null}
+ for(let i=0;i<n*n;i++){
+  const slot=document.createElement('div')
+  slot.className='slot'
+  slot.style.cssText='width:'+100/n+'%;height:'+100/n+'%;left:'+i%n*100/n+'%;top:'+Math.floor(i/n)*100/n+'%'
+  slot.innerHTML='<i style="opacity:.32;width:'+n*100+'%;height:'+n*100+'%;left:-'+i%n*100+'%;top:-'+Math.floor(i/n)*100+'%;background:'+bg+'"></i>'
+  slot.onclick=()=>place(i);scene.append(slot);slots.push(slot)
+ }
+ for(const i of order){
+  const b=document.createElement('button')
+  b.num=i;b.dx=(Math.random()-.5)*.09;b.dy=(Math.random()-.5)*.09
+  b.className='tilePart';b.setAttribute('aria-label','Деталь '+(i+1))
+  b.innerHTML=slots[i].innerHTML;b.firstChild.style.opacity=1
+  b.onpointerdown=e=>{
+   if(drag||e.button!==0)return
+   select(b);b.setPointerCapture(e.pointerId);drag={b,id:e.pointerId,x:e.clientX,y:e.clientY}
+  }
+  b.onpointermove=e=>{
+   if(drag?.id!==e.pointerId)return
+   if(!ghost){
+    if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<4)return
+    ghost=document.createElement('div');ghost.className='ghost';ghost.innerHTML=b.innerHTML
+    ghost.style.width=scene.clientWidth/n+'px';ghost.style.height=scene.clientHeight/n+'px'
+    panel.append(ghost);b.style.opacity=.25
+   }
+   const r=panel.getBoundingClientRect()
+   ghost.style.left=e.clientX-r.left-panel.clientLeft-ghost.offsetWidth/2+'px'
+   ghost.style.top=e.clientY-r.top-panel.clientTop-ghost.offsetHeight/2+'px'
+  }
+  b.onpointerup=e=>{
+   if(drag?.id!==e.pointerId)return
+   const r=slots[i].getBoundingClientRect()
+   const match=ghost&&Math.abs(e.clientX-r.left-r.width/2)<r.width*.62&&Math.abs(e.clientY-r.top-r.height/2)<r.height*.62
+   clearDrag();if(match)place(i)
+  }
+  b.onlostpointercapture=b.onpointercancel=e=>{if(drag?.id===e.pointerId)clearDrag()}
+  b.onclick=e=>{if(!e.detail&&b.isConnected)select(b)}
+  pieces.push(b);tray.append(b)
+ }
+ arrange();workObserver=new ResizeObserver(arrange);workObserver.observe(tray)
+}
+const artNames=['Радужный замок','Сад бабочек','Подводный мир','Воздушный шар','Цветочная поляна','Мяч на пляже']
+function art(k){
+ const path=d=>'<path d="'+d+'"/>'
+ const oval=(x,y,r,h=r)=>'<ellipse cx="'+x+'" cy="'+y+'" rx="'+r+'" ry="'+h+'"/>'
+ const group=(x,y,s,t)=>'<g transform="translate('+x+' '+y+') scale('+s+')">'+t+'</g>'
+ const many=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('')
+ const petals=(n,r,h)=>many(n,i=>'<g transform="rotate('+360*i/n+')">'+oval(0,-h,r,h*.8)+'</g>')
+ const flower=petals(7,11,21)+oval(0,0,13)
+ const sun=group(410,68,1,petals(12,6,30)+oval(0,0,30))
+ const cloud=path('M0 0C-30 0 -29 -40 2 -36C7 -75 60 -74 64 -45C99 -61 118 -6 85 0Z')
+ const sky=sun+group(40,100,.87,cloud)+group(300,85,.55,cloud)
+ const field=path('M0 300Q145 225 300 300T520 290V410H0Z')+path('M0 355Q220 284 500 326V405H0Z')
+ const blooms=many(6,i=>group(40+i*84,351+(i%2)*14,.65,flower))
+ const tower=path('M-42 0V-152H42V0ZM-51 -152L0 -246L51 -152ZM-35 -182H35M-20 -211H20M0 -246V-278L49 -262L0 -250M-15 -77V-110A15 15 0 0 1 15 -110V-77ZM0 -124V-77M-15 -98H15M-42 -52H42V-41H-42Z')
+ const wings=[-1,1].map(s=>'<g transform="scale('+s+' 1)">'+path('M0 0C210 -295 248 43 0 0ZM0 0C246 -50 77 236 0 0ZM20 -10C171 -205 182 11 20 -10ZM21 13Q147 7 82 92Q46 105 21 13Z')+oval(100,-53,18)+oval(73,46,16)+oval(145,-9,9)+oval(114,72,8)+'</g>').join('')
+ const butterfly=wings+path('M0 -42Q-45 -117 -48 -80Q-46 -71 -38 -81M0 -42Q45 -117 48 -80Q46 -71 38 -81')+oval(0,9,16,63)+oval(0,-43,21)+oval(-7,-47,3)+oval(7,-47,3)+path('M-7 -37Q0 -30 7 -37M-15 0H15M-14 20H14M-12 40H12')
+ const fish=path('M40 0L96 -42L87 0L96 42ZM-26 -20Q9 -81 37 -23Z')+oval(0,0,63,38)+path('M-23 -35Q7 0 -23 35M2 -37Q33 0 2 37M30 -33Q58 0 30 33')+oval(-40,-7,8)+oval(-40,-7,3)+path('M-58 11Q-45 19 -38 11')
+ const ball=oval(0,0,108)+path('M-104 28Q-4 -87 100 -40M-76 -76Q13 -46 41 100M-107 -12Q-10 -25 -15 107M-10 -107Q43 -75 75 78')+oval(4,-25,24)
+ const scenes=[
+ sky+many(4,i=>path('M'+(15+i*14)+' 260A'+(180-i*14)+' '+(180-i*14)+' 0 0 1 '+(375-i*14)+' 260'))+field+group(250,289,.97,tower)+group(138,304,.78,tower)+group(362,304,.78,tower)+path('M166 315V180H190V195H213V180H237V195H263V180H287V195H310V180H334V315ZM214 315V266A36 36 0 0 1 286 266V315ZM250 231V315')+oval(250,215,10)+blooms,
+ sky+field+group(245,179,1.06,butterfly)+group(57,218,.26,butterfly)+group(437,239,.3,butterfly)+blooms,
+ many(3,i=>path('M0 '+(18+i*14)+'q30 -20 60 0t60 0t60 0t60 0t60 0t60 0t60 0t60 0t60 0'))+field+many(9,i=>oval(40+(i*137)%423,71+(i*71)%193,6+i%4*3))+group(137,142,1.2,fish)+group(345,230,.9,fish)+group(365,104,.58,fish)+many(6,i=>group(26+i*87,379,.65,flower))+path('M21 360Q-3 300 36 221Q23 296 55 347Q37 270 87 259Q56 305 73 360Z'),
+ sky+field+path('M204 238L227 299H273L296 238ZM216 286H284L274 330H226ZM222 302H279M237 286L244 330M263 286L256 330')+path('M204 252C35 52 159 14 250 14S465 52 296 252ZM223 252C119 75 197 14 250 14S381 75 277 252ZM250 14V252M136 106Q250 65 364 106M165 195Q250 147 335 195')+group(250,130,1,flower)+blooms,
+ sky+field+many(3,i=>group(93+i*154,i===1?145:215,1,path('M0 0V140M0 100Q-58 104 -58 62Q-12 58 0 100ZM0 119Q50 122 60 75Q15 70 0 119Z')+group(0,0,1.95,flower)))+group(118,58,.28,butterfly)+blooms,
+ sky+path('M0 201H500V400H0Z')+many(4,i=>path('M0 '+(220+i*16)+'q30 -20 60 0t60 0t60 0t60 0t60 0t60 0t60 0t60 0t60 0'))+field+path('M70 310L130 128M21 115Q139 -15 230 180Q200 149 175 163Q154 130 127 147Q105 114 75 132Q54 103 21 115ZM75 132Q93 63 148 72Q190 110 175 163')+group(300,244,1.12,ball)+group(100,342,.75,flower)]
+ return '<svg class="art" viewBox="0 0 500 400" stroke="#352e51" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="white">'+scenes[k]+'</svg>'
 }
 function paint(k){
- let shapes=['<circle cx="150" cy="150" r="127"/><path d="M23 150Q150 20 277 150Q150 280 23 150Z"/><circle cx="150" cy="150" r="45"/>',
- '<path d="M150 140V285Q65 280 55 215Q130 215 150 260Q175 200 245 215Q228 280 150 285Z"/>'+Array.from({length:6},(_,i)=>'<ellipse cx="150" cy="62" rx="33" ry="49" transform="rotate('+60*i+' 150 115)"/>').join('')+'<circle cx="150" cy="115" r="40"/>',
- [1,-1].map(s=>'<g transform="translate(150 150) scale('+s+' 1)"><path d="M0 0C165 -280 180 65 0 0Z"/><path d="M0 0C200 -35 80 255 0 0Z"/><circle cx="79" cy="-55" r="21"/><circle cx="58" cy="49" r="18"/></g>').join('')+'<ellipse cx="150" cy="150" rx="17" ry="80"/>']
- const colors=['#ff567e','#ffa62d','#ffe84a','#79d542','#32cdea','#995fff','#ffffff']
- page('Раскраски','<svg class="paint" viewBox="0 0 300 300" fill="white" stroke="#423969" stroke-width="5" stroke-linejoin="round">'+shapes[k]+'</svg>'+row(colors.map((c,i)=>'<button aria-label="Цвет '+i+'" class="swatch" style="background:'+c+'"></button>').join(''))+btn('Сначала','paint('+k+')'),'gallery(3)','Выбери цвет и нажми на картинку')
- let color=colors[0];document.querySelectorAll('.swatch').forEach((b,i)=>{b.onclick=()=>{color=colors[i];document.querySelectorAll('.swatch').forEach(x=>x.classList.toggle('selected',x===b))}})
- $('.swatch').classList.add('selected')
- $('.paint').onclick=e=>{if(e.target.matches('ellipse,path,circle'))e.target.setAttribute('fill',color)}
+ const palette=['#f94362','#ff8727','#ffdb28','#99d832','#22ac71','#22c6dc','#3675ed','#9653de','#ff8fcc','#93512c','#ffc399','#342f50']
+ page(artNames[k],'<div class="workspace studio"><div class="field"><div class="paper"><canvas width="1250" height="1000"></canvas>'+art(k)+'</div></div><div class="tools">'+palette.map((c,i)=>'<button class="color" aria-label="'+['Красный','Оранжевый','Жёлтый','Салатовый','Зелёный','Бирюзовый','Синий','Фиолетовый','Розовый','Коричневый','Персиковый','Чёрный'][i]+'" style="background:'+c+'"></button>').join('')+[5,13,26].map(v=>'<button class="size" aria-label="Кисть '+v+'"><span style="display:inline-block;background:currentColor;border-radius:50%;width:'+v+'px;height:'+v+'px"></span></button>').join('')+btn('Ластик','','wide')+btn('Отменить','','wide')+btn('Очистить','','wide')+'</div></div>','gallery(3)','Выбери цвет и рисуй пальчиком или мышкой.')
+ panel.classList.add('work')
+ const canvas=$('.paper canvas'),ctx=canvas.getContext('2d'),history=[]
+ let color=palette[0],size=13,active=null,last
+ const mark=(selector,b)=>panel.querySelectorAll(selector).forEach(x=>x.setAttribute('aria-pressed',String(x===b)))
+ panel.querySelectorAll('.color').forEach((b,i)=>b.onclick=()=>{color=palette[i];mark('.color,.tools .wide',b)})
+ panel.querySelectorAll('.size').forEach((b,i)=>b.onclick=()=>{size=[5,13,26][i];mark('.size',b)})
+ mark('.color',$('.color'));mark('.size',panel.querySelectorAll('.size')[1])
+ const remember=()=>{if(history.length>=10)history.shift();history.push(ctx.getImageData(0,0,1250,1000))}
+ $('.tools .wide').onclick=e=>{color='white';mark('.color,.tools .wide',e.currentTarget)}
+ panel.querySelectorAll('.tools .wide')[1].onclick=()=>{if(history.length)ctx.putImageData(history.pop(),0,0)}
+ panel.querySelectorAll('.tools .wide')[2].onclick=()=>{remember();ctx.clearRect(0,0,1250,1000)}
+ function draw(e){
+  const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*1250/r.width,y=(e.clientY-r.top)*1000/r.height
+  ctx.lineWidth=size*2.5;ctx.lineCap='round';ctx.strokeStyle=color
+  ctx.beginPath();ctx.moveTo(last?.x??x,last?.y??y);ctx.lineTo(x+.001,y);ctx.stroke();last={x,y}
+ }
+ canvas.onpointerdown=e=>{if(active!==null||e.button!==0)return;remember();active=e.pointerId;canvas.setPointerCapture(active);last=null;draw(e)}
+ canvas.onpointermove=e=>{if(active===e.pointerId)draw(e)}
+ canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(active===e.pointerId)active=null}
 }
 function free(){page('Свободная игра',row([2,3,4].map(i=>btn(icon(i)+'<br>'+['Пазлы','Раскраски','Поймай мяч'][i-2],i===4?'balls()':'gallery('+i+')')).join(''))+row(btn('Потанцуем!','dance()')))}
 function balls(){page('Поймай мяч','<div style="height:51vh;position:relative;background:#cef6ff;border-radius:20px"><button id="ball" style="position:absolute;left:35%;top:35%;padding:0;border-radius:50%">'+icon(4)+'</button></div><p id="hint">0 / 5</p>','free()')
