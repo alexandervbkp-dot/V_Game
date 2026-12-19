@@ -1,0 +1,50 @@
+*{box-sizing:border-box}
+body{margin:0;background:#91d8ff url(meadow.png) center/cover fixed;color:#44346c;font:700 clamp(16px,2.4vmin,26px) 'Trebuchet MS',Arial,sans-serif;text-align:center}
+button,input,select{font:inherit;color:inherit;touch-action:manipulation}
+button{border:3px solid white;border-radius:1.2em;background:linear-gradient(white,#fff4d8);padding:.55em .9em;box-shadow:0 4px #dca35b,0 8px 14px #48253735;cursor:pointer;transition:transform .15s;min-height:44px}
+button:hover{transform:translateY(-3px)}button:active{transform:translateY(3px)}
+main{height:100dvh;position:relative;overflow:hidden;min-height:340px}
+.hero{position:absolute;bottom:7%;height:min(69vh,52vw);left:6%;filter:drop-shadow(0 8px 4px #46220e42);cursor:pointer}
+.pup{height:min(29vh,21vw);left:34%;bottom:6%}
+nav{position:absolute;right:6%;width:46%;top:50%;transform:translateY(-50%);display:grid;grid-template-columns:repeat(3,1fr);gap:2.1vmin 1.5vmin}
+h1,.play{grid-column:1/-1}
+h1{font:1000 min(4.6vw,8vh)/1 'Arial Rounded MT Bold','Arial Black',Arial;margin:0 0 1.2vmin;color:#9250df;letter-spacing:-.045em;paint-order:stroke fill;-webkit-text-stroke:.13em white;filter:drop-shadow(0 .08em #573397) drop-shadow(0 5px 5px #29214e55);transform:rotate(-3deg)}
+h1 span{display:block;color:#ffb514;font-size:1.1em}
+.green,.play{background:linear-gradient(#a3eb3e,#4bb91c);box-shadow:0 5px #328b14,0 9px 14px #19431440;color:white;text-shadow:0 2px 3px #367d22}
+.play{font-size:min(2.6vw,4.4vh);padding:.5em .25em;border-radius:2em;border-width:4px;margin:1vh 0}
+.play:before{content:'';display:inline-block;border:.47em solid transparent;border-left:.77em solid white;vertical-align:-.08em}
+.tile{display:flex;flex-direction:column;justify-content:center;align-items:center;font-size:min(1.54vw,2.65vh);padding:.5em .1em;gap:.22em;border-radius:1.4em}
+.icon{display:inline-block;width:4em;aspect-ratio:1;background:url(icons.png) var(--x) var(--y)/300% 300%;vertical-align:middle}
+.tile .icon{width:min(7vw,12vh)}
+.audio{position:absolute;left:2%;top:3%;display:flex;gap:.6em}
+.audio button{padding:.45em;line-height:0;border-radius:50%}
+svg{width:1.5em;height:1.5em}
+dialog{border:5px solid white;background:#fff9ed;color:inherit;border-radius:30px;width:min(900px,95vw);max-height:94dvh;padding:1em;box-shadow:0 7px #f4bc74,0 16px 70px #20114566}
+dialog::backdrop{background:#28245566;backdrop-filter:blur(5px)}
+header,.row,label{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.7em;margin:.7em 0}
+header{justify-content:space-between;margin-top:0;flex-wrap:nowrap}
+header button{padding:.4em .65em}
+h2{font-size:1.4em;margin:0}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:.65em;margin:1em 0}
+.grid button{padding:.4em .1em;font-size:.85em;overflow-wrap:anywhere}
+.grid .icon{width:min(90%,4em);display:block;margin:auto}
+.lock{filter:grayscale(.85);opacity:.66}
+input,select{max-width:95%;padding:.4em;border:2px solid #d6bef9;border-radius:14px;accent-color:#8754d4}
+label{justify-content:space-between}
+.board{width:min(60vh,75vw,420px);aspect-ratio:1;margin:1em auto;display:grid;gap:3px}
+.board button{border-radius:8px;box-shadow:none;border:0}
+.selected{outline:5px solid #ffbb14;z-index:1}
+.paint{width:min(48vh,78vw);height:auto;touch-action:none}
+.swatch{width:2.3em;height:2.3em;border-radius:50%}
+.big{font-size:1.7em}
+.photo{height:27vh;max-width:80%;object-fit:contain}
+.spark{position:absolute;pointer-events:none;background:#fffedf;width:2vmin;aspect-ratio:1;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:shine 3s infinite alternate}
+@keyframes shine{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(-20px)}}
+@media(max-aspect-ratio:1/1){
+nav{top:auto;bottom:3%;transform:none;width:92%;right:4%;gap:1.6vh}
+h1{position:fixed;top:3%;left:17%;width:80%;font-size:min(7.7vw,5.4vh)}
+.hero{height:37vh;bottom:46%;left:18%}.pup{height:17vh;left:60%;bottom:46%}
+.tile{font-size:min(3.55vw,2vh)}.tile .icon{width:min(13vw,8vh)}.play{font-size:min(5vw,3vh)}
+.audio{flex-direction:column}.grid{grid-template-columns:repeat(3,1fr)}
+}
+@media(max-height:500px){nav{gap:1.7vh}.tile{padding:.22em}.play{margin:0}header{font-size:14px}}

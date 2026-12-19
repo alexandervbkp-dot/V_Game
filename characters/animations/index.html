@@ -1,0 +1,48 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Варя и мальтипу</title>
+<style>
+body{margin:0;text-align:center;background:#fff9ed;color:#264957;font:16px system-ui}
+main{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;margin:20px auto;max-width:1000px}
+section{width:min(94vw,460px);background:linear-gradient(#caf1ff,#effff9 84%,#b1e6af 84%);border-radius:26px;padding-bottom:17px}
+img{width:50%;vertical-align:bottom}img+img{width:33%;margin-bottom:1%}
+button{font:inherit;font-weight:bold;border:0;border-radius:20px;background:#166e73;color:white;padding:10px 20px;cursor:pointer}
+h2{margin:12px}
+</style>
+<h1>Варя и мальтипу</h1>
+<button id="pause">Пауза</button> <button id="step">Следующий кадр</button>
+<button id="mode">Сравнить с 4 кадрами</button>
+<p id="status"></p><main></main>
+<script>
+const cards=['walk','run','jump','joy'].map((action,i)=>{
+ const box=document.createElement('section')
+ box.innerHTML='<h2>'+['Ходьба','Бег','Прыжок','Радость'][i]+'</h2>'
+ document.querySelector('main').append(box)
+ return ['girl','maltipoo'].map(name=>{
+ const frames=Array.from({length:8},(_,j)=>{const im=new Image();im.src='smooth/'+name+'-'+action+'-'+j+'.png';return im})
+ box.append(frames[0])
+ return frames
+ })
+})
+let playing=true,count=8,last=null
+const phase=[0,0,0,0]
+const mode=document.querySelector('#mode')
+function show(){cards.forEach((pair,i)=>pair.forEach(images=>{
+ const k=Math.floor(phase[i]*count)*8/count
+ const current=images.find(im=>im.isConnected)
+ if(current!==images[k])current.replaceWith(images[k])
+}))}
+const toggle=document.querySelector('#pause')
+function label(){document.querySelector('#status').textContent=count+' кадров на движение'}
+mode.onclick=()=>{count=12-count;mode.textContent='Сравнить с '+(12-count)+' кадрами';label();show()}
+toggle.onclick=()=>{playing=!playing;toggle.textContent=playing?'Пауза':'Продолжить'}
+document.querySelector('#step').onclick=()=>{if(playing)toggle.click();phase.forEach((p,i)=>phase[i]=((Math.floor(p*count)+1)%count)/count);show()}
+function tick(now){
+ if(playing && last!==null){
+ const dt=Math.max(0,Math.min(50,now-last))
+ phase.forEach((p,i)=>phase[i]=(p+dt/[640,420,920,1360][i])%1)
+ show()
+ }
+ last=now;requestAnimationFrame(tick)
+}
+label();requestAnimationFrame(tick)
+</script></html>
